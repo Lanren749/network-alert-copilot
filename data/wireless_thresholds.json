@@ -1,0 +1,34 @@
+{
+  "version": "1.0",
+  "owner": "刘俊良 F25011528（a2_wireless）",
+  "note": "A2 无线域研判门限表：告警码 → 指标 → 门限。调整门限只改这里，不改代码。功率类告警只有绝对值时按标称功率折算偏离 dB。",
+  "metrics": {
+    "vswr": {"label": "驻波比", "warn_gt": 1.5, "alarm_gt": 2.5},
+    "tx_power_dev_db": {"label": "发射功率偏离", "warn_gt": 2.0, "alarm_gt": 3.0, "unit": "dB", "nominal_dbm": -6, "nominal_note": "示例标称发射功率，按工参调整"},
+    "active_users": {"label": "在线用户数", "alarm_lte": 0},
+    "rru_temp_c": {"label": "RRU/设备温度", "warn_gt": 70.0, "alarm_gt": 75.0, "unit": "℃"},
+    "clock_offset_us": {"label": "时钟偏差", "warn_gt": 1.0, "alarm_gt": 1.5, "unit": "μs"},
+    "gps_satellites": {"label": "GPS 卫星数", "alarm_lt": 4},
+    "channel_delta_db": {"label": "通道功率不平衡度", "warn_gt": 1.5, "alarm_gt": 3.0, "unit": "dB"},
+    "fan_rpm": {"label": "风扇转速", "alarm_gt": 6000, "unit": "rpm"}
+  },
+  "alarm_codes": {
+    "W-RRU-VSWR": {"metric": "vswr", "kpi_key": "vswr", "desc": "射频单元驻波比越限"},
+    "W-VSWR-MINOR": {"metric": "vswr", "kpi_key": "vswr", "desc": "驻波比轻微越限"},
+    "W-TX-POWER": {"metric": "tx_power_dev_db", "kpi_key": "tx_power_dbm", "desc": "发射功率异常"},
+    "W-TX-POWER-MINOR": {"metric": "tx_power_dev_db", "kpi_key": "tx_power_dbm", "desc": "发射功率轻微下降"},
+    "W-CELL-POWER-LOW": {"metric": "tx_power_dev_db", "kpi_key": "power_dbm", "desc": "小区功率偏低"},
+    "W-CELL-OOS": {"metric": "active_users", "kpi_key": "active_users", "desc": "小区退出服务"},
+    "W-RRU-TEMP": {"metric": "rru_temp_c", "kpi_key": "temp_c", "desc": "射频单元温度偏高"},
+    "W-BTS-TEMP-HIGH": {"metric": "rru_temp_c", "kpi_key": "temp_c", "desc": "基站温度过高"},
+    "W-CLOCK-DEGRADE": {"metric": "clock_offset_us", "kpi_key": "clock_offset_us", "desc": "时钟源降级"},
+    "W-SYNC-LOSS": {"metric": "clock_offset_us", "kpi_key": "clock_offset_us", "desc": "同步信号丢失"},
+    "W-GPS-ANTENNA": {"metric": "gps_satellites", "kpi_key": "satellites", "desc": "GPS 天线异常"},
+    "W-RRU-CHANNEL-IMBALANCE": {"metric": "channel_delta_db", "kpi_key": "delta_db", "desc": "通道功率不平衡"},
+    "W-BTS-FAN-HIGH": {"metric": "fan_rpm", "kpi_key": "fan_rpm", "desc": "基站风扇转速过高"},
+    "W-ENERGY-SAVE": {"benign": true, "desc": "节能模式启用（低话务正常行为）"},
+    "W-NE-LOGIN-FAIL": {"management": true, "desc": "网元登录失败（管理面事件）"},
+    "W-BATTERY-LOW": {"cross_domain": "动力/电源", "desc": "蓄电池电量低（属动力环境域）"}
+  },
+  "cross_domain_keywords": ["回传", "传输", "上游", "光模块", "光功率", "收光", "OTN", "SDH", "PTN", "承载", "市电", "电源", "蓄电池", "动环", "UPS", "核心网", "MME", "AMF"]
+}
