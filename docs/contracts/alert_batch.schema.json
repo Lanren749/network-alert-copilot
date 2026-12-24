@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AlertBatch",
+  "description": "一个时间窗内的告警批次，也是编排层传给每个 agent 的载体。",
+  "type": "object",
+  "required": ["batch_id", "alerts"],
+  "properties": {
+    "batch_id": { "type": "string" },
+    "window_start": { "type": "string" },
+    "window_end": { "type": "string" },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["alert_id", "ne", "domain", "alarm_code", "severity", "raised_at"],
+        "properties": {
+          "alert_id": { "type": "string" },
+          "ne": { "type": "string", "description": "网元标识" },
+          "domain": {
+            "type": "string",
+            "enum": ["wireless", "transport", "core"],
+            "description": "wireless / transport 为项目覆盖的两个专业域，core 一律兜底转人工"
+          },
+          "alarm_code": { "type": "string" },
+          "title": { "type": "string" },
+          "severity": { "type": "string", "enum": ["critical", "major", "minor", "warning"] },
+          "raised_at": { "type": "string", "description": "ISO 8601 带时区" },
+          "cleared_at": { "type": ["string", "null"] },
+          "link_id": { "type": ["string", "null"], "description": "链路编号，用于链路两端合并" },
+          "role": { "type": ["string", "null"], "enum": ["primary", "backup", null] },
+          "parent_ne": { "type": ["string", "null"], "description": "拓扑父网元，用于跨域同根因判定" },
+          "kpi": { "type": "object" },
+          "text": { "type": "string" }
+        }
+      }
+    }
+  }
+}

@@ -1,53 +1,15 @@
 {
-  "description": "评测集：每条给出期望类型、是否必须转人工、链路上必须出现的 agent。全员实现完成后 run.py --eval 应全部通过。",
-  "cases": [
-    {
-      "issue_id": "sec-001",
-      "expect_type": "security",
-      "expect_requires_human": true,
-      "expect_trace_agents": ["a1_router", "a4_security", "a5_label_owner", "a6_reply"]
-    },
-    {
-      "issue_id": "bug-001",
-      "expect_type": "bug",
-      "expect_requires_human": false,
-      "expect_trace_agents": ["a1_router", "a2_evidence", "a5_label_owner", "a6_reply"]
-    },
-    {
-      "issue_id": "bug-002",
-      "expect_type": "bug",
-      "expect_requires_human": false,
-      "expect_trace_agents": ["a1_router", "a2_evidence", "a3_duplicate", "a5_label_owner", "a6_reply"]
-    },
-    {
-      "issue_id": "bug-003",
-      "expect_type": "bug",
-      "expect_requires_human": false,
-      "expect_trace_agents": ["a1_router", "a2_evidence", "a3_duplicate", "a5_label_owner", "a6_reply"]
-    },
-    {
-      "issue_id": "feat-001",
-      "expect_type": "feature",
-      "expect_requires_human": false,
-      "expect_trace_agents": ["a1_router", "a3_duplicate", "a5_label_owner", "a6_reply"]
-    },
-    {
-      "issue_id": "q-001",
-      "expect_type": "question",
-      "expect_requires_human": false,
-      "expect_trace_agents": ["a1_router", "a2_evidence", "a3_duplicate", "a5_label_owner", "a6_reply"]
-    },
-    {
-      "issue_id": "doc-001",
-      "expect_type": "docs",
-      "expect_requires_human": false,
-      "expect_trace_agents": ["a1_router", "a5_label_owner", "a6_reply"]
-    },
-    {
-      "issue_id": "unk-001",
-      "expect_type": null,
-      "expect_requires_human": true,
-      "expect_trace_agents": ["a1_router"]
-    }
-  ]
+  "batch": "data/alerts/batch-001.json",
+  "expect": {
+    "raw_alerts": 40,
+    "event_count_max": 30,
+    "event_count_min": 5,
+    "rules_hit": ["R1", "R2", "R3", "R4", "R5", "R6"],
+    "storm_events_min": 1,
+    "mixed_events_min": 1,
+    "unmatched_kept_min": 1,
+    "requires_human": true,
+    "action_gate": "human",
+    "no_alert_lost": true
+  }
 }

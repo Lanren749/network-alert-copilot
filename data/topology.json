@@ -1,0 +1,24 @@
+{
+  "description": "教学用简化拓扑：链路两端与父子网元关系，供 R3/R4/R6 与 A4 跨域关联使用",
+  "links": {
+    "LNK-771": {
+      "name": "OTN-3301↔OTN-3302 汇聚链路",
+      "ends": [
+        { "ne": "OTN-3301", "role": "primary" },
+        { "ne": "OTN-3302", "role": "backup" }
+      ]
+    },
+    "LNK-812": {
+      "name": "OTN-3401 上行链路",
+      "ends": [{ "ne": "OTN-3401", "role": "primary" }]
+    },
+    "LNK-903": {
+      "name": "OTN-3502 支链",
+      "ends": [{ "ne": "OTN-3502", "role": "primary" }]
+    }
+  },
+  "parent_child": [
+    { "parent": "OTN-3401", "child": "gNB-0402", "note": "基站回传挂在 OTN-3401 上" },
+    { "parent": "OTN-3301", "child": "gNB-0217", "note": "主用回传链路" }
+  ]
+}

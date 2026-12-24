@@ -1,6 +1,6 @@
-"""数据结构契约：所有 agent 的输入输出都走这里，任何人不许私自加字段。
+"""数据结构契约：告警批次与 agent 返回，所有 agent 只认这里。
 
-对应 JSON Schema：docs/contracts/triage_request.schema.json / agent_result.schema.json
+对应 JSON Schema：docs/contracts/alert_batch.schema.json / agent_result.schema.json
 """
 
 from __future__ import annotations
@@ -8,53 +8,76 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-# issue 类型域，也是路由表的 key
-ISSUE_TYPES = ("bug", "feature", "question", "docs", "security")
+# 专业域：本项目只做无线、传输两个域，core 不在域内（出现即转人工）
+DOMAINS = ("wireless", "transport", "core")
 
-# verdict 的公共取值；各 agent 可在自己 SKILL.md 里声明更细的取值，但必须能被编排层识别
+# 严重度，数字越小越严重
+SEVERITY_ORDER = {"critical": 0, "major": 1, "minor": 2, "warning": 3}
+
+# verdict 公共取值，编排层只认这些
 VERDICTS = (
-    "ok",              # 本环节处理完成，按路由表继续
-    "needs_more_info", # 证据不足，需要追问提交者
-    "duplicate",       # 判定为重复条目
-    "escalate",        # 需要升级处理（安全升级 / 维护者介入）
-    "unknown",         # 认不出来，兜底转人工
-    "error",           # agent 内部失败
+    "ok",        # 本环节结论可用
+    "degraded",  # 数据缺失，结论降级（需采集）
+    "conflict",  # 与其他域结论冲突，需会诊
+    "escalate",  # 需升级人工处置
+    "unknown",   # 认不出来，兜底转人工
+    "error",     # agent 内部失败
 )
 
 
 @dataclass
-class TriageRequest:
-    """一条待分诊的 issue。"""
+class Alert:
+    """一条原始告警。"""
 
-    issue_id: str
-    repo: str
+    alert_id: str
+    ne: str
+    domain: str
+    alarm_code: str
     title: str
-    body: str = ""
-    author: str = ""
-    labels: list[str] = field(default_factory=list)
-    created_at: str = ""
-    # 上游结论快照，形如 {"a1_router": {...}, "a2_evidence": {...}}
-    upstream: dict[str, Any] = field(default_factory=dict)
-
-    def with_upstream(self, results: dict[str, dict]) -> "TriageRequest":
-        return TriageRequest(
-            issue_id=self.issue_id,
-            repo=self.repo,
-            title=self.title,
-            body=self.body,
-            author=self.author,
-            labels=list(self.labels),
-            created_at=self.created_at,
-            upstream=dict(results),
-        )
+    severity: str
+    raised_at: str
+    cleared_at: str | None = None
+    link_id: str | None = None
+    role: str | None = None          # primary / backup，用于主备伴生判定
+    parent_ne: str | None = None     # 拓扑父网元，用于跨域同根因判定
+    kpi: dict[str, Any] = field(default_factory=dict)
+    text: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
 @dataclass
+class AlertBatch:
+    """一个时间窗内的告警批次，也是编排层传给每个 agent 的载体。"""
+
+    batch_id: str
+    window_start: str
+    window_end: str
+    alerts: list[Alert] = field(default_factory=list)
+    # 上游结论快照：{"a1_compress": {...}, "event": {...}, ...}
+    upstream: dict[str, Any] = field(default_factory=dict)
+
+    def with_upstream(self, **extra: Any) -> "AlertBatch":
+        merged = dict(self.upstream)
+        merged.update(extra)
+        return AlertBatch(
+            batch_id=self.batch_id,
+            window_start=self.window_start,
+            window_end=self.window_end,
+            alerts=list(self.alerts),
+            upstream=merged,
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        data.pop("upstream", None)
+        return data
+
+
+@dataclass
 class AgentResult:
-    """单个 agent 的统一返回。字段一个都不能少，缺字段按契约违规处理。"""
+    """单个 agent 的统一返回，字段一个都不能少。"""
 
     agent: str
     verdict: str
@@ -71,7 +94,7 @@ class AgentResult:
 
 
 def validate_result(result: AgentResult) -> list[str]:
-    """契约校验，编排层每个环节都会调一次，返回问题列表（空表示合规）。"""
+    """契约校验，编排层每个环节调用一次。"""
 
     problems: list[str] = []
     if not result.agent:
@@ -85,3 +108,32 @@ def validate_result(result: AgentResult) -> list[str]:
     if not isinstance(result.data, dict):
         problems.append("data 必须是 dict")
     return problems
+
+
+def parse_batch(raw: dict[str, Any]) -> AlertBatch:
+    """从 JSON 读入一个批次。"""
+
+    alerts = [
+        Alert(
+            alert_id=item["alert_id"],
+            ne=item["ne"],
+            domain=item.get("domain", "wireless"),
+            alarm_code=item["alarm_code"],
+            title=item.get("title", ""),
+            severity=item.get("severity", "warning"),
+            raised_at=item["raised_at"],
+            cleared_at=item.get("cleared_at"),
+            link_id=item.get("link_id"),
+            role=item.get("role"),
+            parent_ne=item.get("parent_ne"),
+            kpi=dict(item.get("kpi", {})),
+            text=item.get("text", ""),
+        )
+        for item in raw["alerts"]
+    ]
+    return AlertBatch(
+        batch_id=raw["batch_id"],
+        window_start=raw.get("window_start", ""),
+        window_end=raw.get("window_end", ""),
+        alerts=alerts,
+    )

@@ -1,4 +1,4 @@
-"""编排层单测：任何人改坏契约或链路，这里会先红。"""
+"""编排层与压缩规则单测：改坏契约、丢告警、漏规则都会在这里红。"""
 
 from __future__ import annotations
 
@@ -10,102 +10,108 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.contracts import AgentResult, TriageRequest, validate_result  # noqa: E402
+from src.contracts import AgentResult, AlertBatch, parse_batch, validate_result  # noqa: E402
 from src.orchestration import registry  # noqa: E402
-from src.orchestration.router_flow import run_triage  # noqa: E402
-
-FIXTURES = json.loads((ROOT / "data" / "fixtures" / "issues.json").read_text(encoding="utf-8"))["issues"]
+from src.orchestration.hierarchical_flow import run_batch  # noqa: E402
 
 
-def _req(issue_id: str) -> TriageRequest:
-    raw = next(item for item in FIXTURES if item["issue_id"] == issue_id)
-    return TriageRequest(
-        issue_id=raw["issue_id"],
-        repo=raw["repo"],
-        title=raw["title"],
-        body=raw["body"],
-        author=raw["author"],
-        labels=list(raw["labels"]),
-        created_at=raw["created_at"],
-    )
+def _load() -> AlertBatch:
+    raw = json.loads((ROOT / "data" / "alerts" / "batch-001.json").read_text(encoding="utf-8"))
+    return parse_batch(raw)
+
+
+BATCH = _load()
+
+
+def _empty_batch() -> AlertBatch:
+    return AlertBatch(batch_id="EMPTY", window_start="", window_end="", alerts=[])
 
 
 def _stub(agent: str, verdict: str = "ok", **kwargs):
-    def _run(req: TriageRequest) -> AgentResult:
+    def _run(batch: AlertBatch) -> AgentResult:
         return AgentResult(agent=agent, verdict=verdict, **kwargs)
 
     return _run
 
 
+def _boom(agent: str):
+    def _run(batch: AlertBatch) -> AgentResult:
+        raise RuntimeError("模拟 agent 内部崩溃")
+
+    return _run
+
+
 class TestPipeline(unittest.TestCase):
-    def test_every_fixture_produces_trace(self):
-        for raw in FIXTURES:
-            report = run_triage(_req(raw["issue_id"]))
-            self.assertEqual(report["issue_id"], raw["issue_id"])
-            self.assertGreaterEqual(len(report["trace"]), 1)
-            self.assertIn(report["decision"], ("auto", "human"))
+    def setUp(self):
+        self.report = run_batch(BATCH)
 
-    def test_unknown_type_goes_to_fallback(self):
-        report = run_triage(_req("unk-001"))
-        self.assertIsNone(report["type"])
-        self.assertTrue(report["requires_human"])
-        self.assertEqual(len(report["trace"]), 1)
+    def test_batch_shape(self):
+        self.assertEqual(len(BATCH.alerts), 40)
+        self.assertEqual(self.report["raw_alerts"], 40)
 
-    def test_security_issue_enters_security_chain(self):
-        report = run_triage(_req("sec-001"))
-        agents = [row["agent"] for row in report["trace"]]
-        self.assertIn("a4_security", agents)
-        self.assertTrue(report["requires_human"])
+    def test_no_alert_lost(self):
+        kept = sum(event["alert_count"] for event in self.report["events"])
+        self.assertEqual(kept, 40)
 
-    def test_docs_issue_skips_evidence_agents(self):
-        report = run_triage(_req("doc-001"))
-        agents = [row["agent"] for row in report["trace"]]
-        self.assertNotIn("a2_evidence", agents)
-        self.assertNotIn("a3_duplicate", agents)
+    def test_compression_actually_happens(self):
+        self.assertLess(self.report["event_count"], 40)
+        self.assertGreater(self.report["suppressed"], 0)
+
+    def test_all_six_rules_hit(self):
+        rules = {rule for event in self.report["events"] for rule in event["rules"]}
+        self.assertTrue({"R1", "R2", "R3", "R4", "R5", "R6"}.issubset(rules), rules)
+
+    def test_storm_detected(self):
+        self.assertGreaterEqual(self.report["storm_events"], 1)
+        self.assertTrue(any(event["storm"] for event in self.report["events"]))
+
+    def test_mixed_event_goes_to_both_domains(self):
+        mixed = [event for event in self.report["events"] if event["domain"] == "mixed"]
+        self.assertTrue(mixed, "应存在跨域事件卡")
+        agents = {j["agent"] for j in mixed[0]["judgements"]}
+        self.assertEqual(agents, {"a2_wireless", "a3_transport"})
+
+    def test_core_event_falls_back_to_human(self):
+        core = [event for event in self.report["events"] if event["ne"] == "CORE-MME-01"]
+        self.assertTrue(core)
+        self.assertIsNone(core[0]["judgements"][0]["agent"])
+        self.assertEqual(self.report["decision"], "human")
+
+    def test_action_gate_always_human(self):
+        self.assertEqual(self.report["action_gate"], "human")
+
+    def test_unmatched_alerts_kept(self):
+        self.assertGreaterEqual(self.report["unmatched_kept"], 1)
+
+    def test_empty_batch_degrades_gracefully(self):
+        report = run_batch(_empty_batch())
+        self.assertEqual(report["decision"], "human")
+        self.assertEqual(report["raw_alerts"], 0)
 
     def test_agent_crash_degrades_to_human(self):
         agents = dict(registry.AGENTS)
-        agents["a2_evidence"] = _boom("a2_evidence")
-        report = run_triage(_req("bug-001"), agents=agents)
-        self.assertTrue(report["requires_human"])
+        agents["a2_wireless"] = _boom("a2_wireless")
+        report = run_batch(BATCH, agents=agents)
+        self.assertEqual(report["decision"], "human")
         self.assertTrue(any(row["verdict"] == "error" for row in report["trace"]))
 
     def test_contract_violation_is_caught(self):
         agents = dict(registry.AGENTS)
-        agents["a5_label_owner"] = _stub("a5_label_owner", verdict="不存在的取值")
-        report = run_triage(_req("doc-001"), agents=agents)
-        self.assertTrue(report["requires_human"])
+        agents["a1_compress"] = _stub("a1_compress", verdict="猜的")
+        report = run_batch(BATCH, agents=agents)
+        self.assertEqual(report["decision"], "human")
         self.assertTrue(any("契约违规" in (row["error"] or "") for row in report["trace"]))
-
-    def test_needs_more_info_skips_duplicate_check(self):
-        agents = dict(registry.AGENTS)
-        agents["a2_evidence"] = _stub(
-            "a2_evidence", verdict="needs_more_info", data={"missing_info": ["缺版本信息"]}
-        )
-        report = run_triage(_req("bug-002"), agents=agents)
-        agents_called = [row["agent"] for row in report["trace"]]
-        self.assertNotIn("a3_duplicate", agents_called)
-        self.assertIn("a5_label_owner", agents_called)
 
 
 class TestContract(unittest.TestCase):
     def test_valid_result_has_no_problem(self):
-        self.assertEqual(validate_result(AgentResult(agent="a1_router", verdict="ok")), [])
+        self.assertEqual(validate_result(AgentResult(agent="a1_compress", verdict="ok")), [])
 
     def test_illegal_verdict_reported(self):
-        problems = validate_result(AgentResult(agent="a1_router", verdict="猜的"))
-        self.assertTrue(problems)
+        self.assertTrue(validate_result(AgentResult(agent="a1_compress", verdict="猜的")))
 
     def test_confidence_out_of_range_reported(self):
-        problems = validate_result(AgentResult(agent="a1_router", verdict="ok", confidence=1.5))
-        self.assertTrue(problems)
-
-
-def _boom(agent: str):
-    def _run(req: TriageRequest) -> AgentResult:
-        raise RuntimeError("模拟 agent 内部崩溃")
-
-    return _run
+        self.assertTrue(validate_result(AgentResult(agent="a1_compress", verdict="ok", confidence=1.5)))
 
 
 if __name__ == "__main__":

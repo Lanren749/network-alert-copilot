@@ -1,0 +1,57 @@
+{
+  "description": "6 条主力压缩规则（A1 实现依据，改阈值要同时改 src/agents/a1_compress/agent.py）",
+  "rules": [
+    {
+      "id": "R1",
+      "name": "重复上报合并",
+      "condition": "同网元 + 同告警码",
+      "window_s": 600,
+      "hit": "合并为一张事件卡，保留最早一条为主告警",
+      "miss": "进入下一条规则判定"
+    },
+    {
+      "id": "R2",
+      "name": "同网元邻近合并",
+      "condition": "同网元 + 不同告警码 + 时间接近",
+      "window_s": 300,
+      "hit": "合并为设备级事件卡",
+      "miss": "进入下一条规则判定"
+    },
+    {
+      "id": "R3",
+      "name": "链路两端合并",
+      "condition": "同 link_id（两端网元不同）",
+      "window_s": null,
+      "hit": "合并为链路级事件卡，两端告警编号都保留",
+      "miss": "进入下一条规则判定"
+    },
+    {
+      "id": "R4",
+      "name": "主备伴生合并",
+      "condition": "同一事件卡内同时存在 role=primary 与 role=backup",
+      "window_s": null,
+      "hit": "合并，主用告警作为主告警",
+      "miss": "不进主备规则"
+    },
+    {
+      "id": "R5",
+      "name": "风暴抑制",
+      "condition": "同一事件卡内任意 60s 窗口告警数 ≥5",
+      "window_s": 60,
+      "hit": "标 storm=true，报告里单列风暴事件数",
+      "miss": "不标风暴，仍正常出卡"
+    },
+    {
+      "id": "R6",
+      "name": "拓扑同根因合并",
+      "condition": "父子网元（parent_ne）且时间接近，可能跨无线/传输两个域",
+      "window_s": 600,
+      "hit": "合并为跨域事件卡，domain=mixed，交两个域分别研判",
+      "miss": "各自独立成卡"
+    }
+  ],
+  "fallback": {
+    "id": "R0-未命中",
+    "behavior": "单独成卡并标记 unmatched=true，绝不丢弃，报告里计入 unmatched_kept"
+  }
+}

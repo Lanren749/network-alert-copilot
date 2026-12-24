@@ -5,10 +5,10 @@
   "type": "object",
   "required": ["agent", "verdict", "confidence", "evidence", "data"],
   "properties": {
-    "agent": { "type": "string", "description": "agent id，如 a2_evidence" },
+    "agent": { "type": "string", "description": "agent id，如 a2_wireless" },
     "verdict": {
       "type": "string",
-      "enum": ["ok", "needs_more_info", "duplicate", "escalate", "unknown", "error"]
+      "enum": ["ok", "degraded", "conflict", "escalate", "unknown", "error"]
     },
     "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
     "evidence": {
@@ -20,10 +20,7 @@
       "type": "object",
       "description": "结构化结论，字段由各 agent 在 SKILL.md 中声明"
     },
-    "handoff": {
-      "type": ["string", "null"],
-      "description": "指定下一个 agent；null 表示按路由表继续"
-    },
+    "handoff": { "type": ["string", "null"], "description": "保留字段，层级式编排不依赖它" },
     "requires_human": { "type": "boolean" },
     "error": { "type": ["string", "null"] },
     "latency_ms": { "type": "integer", "minimum": 0 }
