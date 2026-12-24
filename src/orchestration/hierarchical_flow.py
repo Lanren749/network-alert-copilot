@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import signal
+import threading
 import time
 from typing import Any, Callable
 
@@ -48,6 +49,15 @@ def _raise_timeout(signum, frame):  # noqa: ANN001 - signal 回调签名固定
     raise _Timeout()
 
 
+def _can_guard_timeout() -> bool:
+    """信号计时只能在主线程的主解释器里用；Web 线程里跑同一链路时降级为不设超时。
+
+    降级只影响「超预算」这一道保险，agent 异常、契约校验、留痕都照旧。
+    """
+
+    return hasattr(signal, "SIGALRM") and threading.current_thread() is threading.main_thread()
+
+
 def _call(
     name: str,
     batch: AlertBatch,
@@ -66,18 +76,21 @@ def _call(
         return result
 
     started = time.perf_counter()
-    old_handler = signal.getsignal(signal.SIGALRM)
+    guarded = _can_guard_timeout()
+    old_handler = signal.getsignal(signal.SIGALRM) if guarded else None
     try:
-        signal.signal(signal.SIGALRM, _raise_timeout)
-        signal.setitimer(signal.ITIMER_REAL, budget_s)
+        if guarded:
+            signal.signal(signal.SIGALRM, _raise_timeout)
+            signal.setitimer(signal.ITIMER_REAL, budget_s)
         result = fn(batch)
     except _Timeout:
         result = AgentResult(agent=name, verdict="error", error=f"超预算 {budget_s}s")
     except Exception as exc:  # noqa: BLE001 - 单点失败不拖垮整批
         result = AgentResult(agent=name, verdict="error", error=f"{type(exc).__name__}: {exc}")
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        signal.signal(signal.SIGALRM, old_handler)
+        if guarded:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, old_handler)
 
     result.latency_ms = int((time.perf_counter() - started) * 1000)
 
