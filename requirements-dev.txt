@@ -1,4 +1,4 @@
-# 仅测试用依赖：TestClient 需要 HTTP 客户端
-# starlette<1 用 httpx；starlette>=1 改用 httpx2（缺哪个装哪个）
-#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
-httpx>=0.27
+# 仅测试用依赖：TestClient 的 HTTP 客户端
+# 锁定与 requirements.txt 的 starlette 1.7.0 配套的 httpx2；
+# 若将来把 starlette 退回 0.x，这里改为 httpx==0.27.0。
+httpx2==2.14.0

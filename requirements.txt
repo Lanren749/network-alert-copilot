@@ -1,4 +1,7 @@
 # Web 层运行依赖（命令行演示与单测仍只用标准库）
-# 不装 uvicorn[standard]：4C4G 机器不需要 uvloop/httptools，避免多余编译
-fastapi>=0.110,<1.0
-uvicorn>=0.27,<1.0
+# 版本锁定为服务器实测通过的组合：Ubuntu 22.04 / Python 3.10.12 / fastapi 0.162.5 + starlette 1.7.0 + uvicorn 0.54.0。
+# 升级方式：改这里的版本号 → 本地新建 venv 装一遍并跑通 159 条测试 → ./deploy/deploy.sh
+#          → 服务器复测 /healthz、GET / 与一批评测，确认无误再提交。
+fastapi==0.162.5
+starlette==1.7.0
+uvicorn==0.54.0
