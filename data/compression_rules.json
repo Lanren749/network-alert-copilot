@@ -1,5 +1,13 @@
 {
-  "description": "6 条主力压缩规则（A1 实现依据，改阈值要同时改 src/agents/a1_compress/agent.py）",
+  "description": "6 条主力压缩规则（A1 的运行时配置：阈值改这里，不用改代码）",
+  "params": {
+    "R1": { "window_s": 600 },
+    "R2": { "window_s": 300 },
+    "R3": { "match": "link_id" },
+    "R4": { "match": "role_primary_vs_backup" },
+    "R5": { "window_s": 60, "min_alerts": 5 },
+    "R6": { "window_s": 600, "kpi_tolerance_ratio": 3.0, "require_kpi": false }
+  },
   "rules": [
     {
       "id": "R1",
@@ -44,9 +52,9 @@
     {
       "id": "R6",
       "name": "拓扑同根因合并",
-      "condition": "父子网元（parent_ne）且时间接近，可能跨无线/传输两个域",
+      "condition": "父子网元（parent_ne）且时间接近，可能跨无线/传输两个域；两侧 KPI 同键且量级可比时判为强相关",
       "window_s": 600,
-      "hit": "合并为跨域事件卡，domain=mixed，交两个域分别研判",
+      "hit": "合并为跨域事件卡，domain=mixed，交两个域分别研判；kpi_correlation 记 strong/weak",
       "miss": "各自独立成卡"
     }
   ],
