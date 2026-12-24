@@ -1,0 +1,97 @@
+{
+  "batch_id": "BATCH-A3-EXTRA",
+  "note": "A3 自造传输样本（方帝斯）：5 条传输告警 + 2 条无线告警（用于跨域嫌疑）。全部为脱敏造数据，网元名与主批次不重叠。",
+  "window_start": "2026-12-24T14:00:00+08:00",
+  "window_end": "2026-12-24T14:30:00+08:00",
+  "alerts": [
+    {
+      "alert_id": "A3-EX-01",
+      "ne": "OTN-3601",
+      "domain": "transport",
+      "alarm_code": "T-LOS",
+      "title": "信号丢失",
+      "severity": "critical",
+      "raised_at": "2026-12-24T14:01:10+08:00",
+      "link_id": "LNK-960",
+      "role": "primary",
+      "kpi": {},
+      "text": "缺光功率样本：只有 LOS，没有收光功率读数"
+    },
+    {
+      "alert_id": "A3-EX-02",
+      "ne": "OTN-3602",
+      "domain": "transport",
+      "alarm_code": "T-OTDR-DEGRADE",
+      "title": "收光功率劣化",
+      "severity": "major",
+      "raised_at": "2026-12-24T14:02:00+08:00",
+      "link_id": "LNK-961",
+      "role": "primary",
+      "kpi": { "rx_power_dbm": -17.2 },
+      "text": "未到严重门限，但已越告警门限"
+    },
+    {
+      "alert_id": "A3-EX-03",
+      "ne": "OTN-3603",
+      "domain": "transport",
+      "alarm_code": "T-BER-HIGH",
+      "title": "误码率越限",
+      "severity": "major",
+      "raised_at": "2026-12-24T14:03:20+08:00",
+      "link_id": "LNK-962",
+      "role": "primary",
+      "kpi": { "ber": 2.0e-06 },
+      "text": "误码略高于告警门限 1e-6"
+    },
+    {
+      "alert_id": "A3-EX-04",
+      "ne": "OTN-3604",
+      "domain": "transport",
+      "alarm_code": "T-PROT-SWITCH",
+      "title": "保护倒换发生",
+      "severity": "warning",
+      "raised_at": "2026-12-24T14:04:00+08:00",
+      "link_id": "LNK-963",
+      "role": "backup",
+      "kpi": { "switch_times": 3 },
+      "text": "倒换成功；按门限需在结论中说明，不据此降低等级"
+    },
+    {
+      "alert_id": "A3-EX-05",
+      "ne": "OTN-3610",
+      "domain": "transport",
+      "alarm_code": "T-LINK-FLAP",
+      "title": "链路频繁闪断",
+      "severity": "major",
+      "raised_at": "2026-12-24T14:05:10+08:00",
+      "link_id": "LNK-964",
+      "role": "primary",
+      "kpi": { "flap_times": 12 },
+      "text": "闪断 12 次，下游挂基站回传"
+    },
+    {
+      "alert_id": "A3-EX-06",
+      "ne": "gNB-0611",
+      "domain": "wireless",
+      "alarm_code": "W-CELL-OOS",
+      "title": "小区退出服务",
+      "severity": "critical",
+      "raised_at": "2026-12-24T14:05:40+08:00",
+      "parent_ne": "OTN-3610",
+      "kpi": { "active_users": 0 },
+      "text": "跨域嫌疑样本：基站回传挂在 OTN-3610 上，传输侧同时闪断"
+    },
+    {
+      "alert_id": "A3-EX-07",
+      "ne": "gNB-0612",
+      "domain": "wireless",
+      "alarm_code": "W-VSWR-HIGH",
+      "title": "驻波比越限",
+      "severity": "major",
+      "raised_at": "2026-12-24T14:06:10+08:00",
+      "parent_ne": null,
+      "kpi": { "vswr": 2.4 },
+      "text": "无线侧自身问题，供 A2 研判对照；与传输无父子关系"
+    }
+  ]
+}

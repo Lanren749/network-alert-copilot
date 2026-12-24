@@ -1,0 +1,130 @@
+{
+  "version": "v1.0",
+  "owner": "方帝斯（F25011202 / fangdisi070903-boop）",
+  "updated_at": "2026-12-24",
+  "note": "传输域研判门限表：告警码 → 关注指标 → 门限 → 建议等级。最终定级由 A5 决定，本表只给 severity_hint。",
+  "metrics": {
+    "rx_power_dbm": {
+      "unit": "dBm",
+      "warn": -15.0,
+      "severe": -18.0,
+      "direction": "lower_is_worse",
+      "desc": "收光功率，低于 -15dBm 告警、低于 -18dBm 严重"
+    },
+    "ber": {
+      "unit": "ratio",
+      "warn": 1e-06,
+      "severe": 1e-05,
+      "direction": "higher_is_worse",
+      "desc": "误码率，高于 1e-6 告警、高于 1e-5 严重"
+    },
+    "switch_times": {
+      "unit": "次",
+      "warn": 1,
+      "severe": 3,
+      "direction": "higher_is_worse",
+      "desc": "保护倒换次数，≥1 次需在结论中说明；倒换成功不降低等级"
+    },
+    "flap_times": {
+      "unit": "次",
+      "warn": 5,
+      "severe": 10,
+      "direction": "higher_is_worse",
+      "desc": "链路闪断次数，≥5 次视为频繁闪断"
+    }
+  },
+  "codes": {
+    "T-LOS": {
+      "title": "信号丢失",
+      "metric": "rx_power_dbm",
+      "requires": ["rx_power_dbm"],
+      "base_severity": "critical",
+      "family": "optical"
+    },
+    "T-OTDR-DEGRADE": {
+      "title": "收光功率劣化",
+      "metric": "rx_power_dbm",
+      "requires": ["rx_power_dbm"],
+      "base_severity": "major",
+      "family": "optical"
+    },
+    "T-OTDR-MINOR": {
+      "title": "收光功率轻微告警",
+      "metric": "rx_power_dbm",
+      "requires": ["rx_power_dbm"],
+      "base_severity": "warning",
+      "family": "optical"
+    },
+    "T-BER-HIGH": {
+      "title": "误码率越限",
+      "metric": "ber",
+      "requires": ["ber"],
+      "base_severity": "major",
+      "family": "ber"
+    },
+    "T-PROT-SWITCH": {
+      "title": "保护倒换发生",
+      "metric": "switch_times",
+      "requires": [],
+      "base_severity": "warning",
+      "family": "protection",
+      "note": "倒换成功只说明业务已切至备用侧，不据此降低等级"
+    },
+    "T-LINK-FLAP": {
+      "title": "链路频繁闪断",
+      "metric": "flap_times",
+      "requires": [],
+      "base_severity": "major",
+      "family": "link"
+    },
+    "T-POWER-MODULE": {
+      "title": "电源模块告警",
+      "metric": null,
+      "requires": [],
+      "base_severity": "warning",
+      "family": "equipment"
+    },
+    "T-RECTIFIER-LOW": {
+      "title": "整流模块输出偏低",
+      "metric": "voltage",
+      "requires": [],
+      "base_severity": "warning",
+      "family": "equipment"
+    },
+    "T-FAN-FAIL": {
+      "title": "风扇故障",
+      "metric": null,
+      "requires": [],
+      "base_severity": "major",
+      "family": "equipment"
+    },
+    "T-CLOCK-HOLDOVER": {
+      "title": "时钟进入保持模式",
+      "metric": null,
+      "requires": [],
+      "base_severity": "minor",
+      "family": "clock"
+    },
+    "T-VERSION-MISMATCH": {
+      "title": "主备版本不一致",
+      "metric": null,
+      "requires": [],
+      "base_severity": "warning",
+      "family": "equipment"
+    },
+    "T-LICENSE-EXPIRING": {
+      "title": "License 即将到期",
+      "metric": null,
+      "requires": [],
+      "base_severity": "warning",
+      "family": "equipment"
+    },
+    "T-BOARD-RESET": {
+      "title": "单板复位",
+      "metric": null,
+      "requires": [],
+      "base_severity": "major",
+      "family": "equipment"
+    }
+  }
+}
