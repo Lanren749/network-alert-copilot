@@ -1,0 +1,4 @@
+# Web 层运行依赖（命令行演示与单测仍只用标准库）
+# 不装 uvicorn[standard]：4C4G 机器不需要 uvloop/httptools，避免多余编译
+fastapi>=0.110,<1.0
+uvicorn>=0.27,<1.0

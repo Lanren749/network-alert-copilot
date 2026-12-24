@@ -1,0 +1,30 @@
+[Unit]
+Description=Network Alert Copilot Web Console (read-only)
+Documentation=https://github.com/Lanren749/network-alert-copilot
+After=network-online.target
+Wants=network-online.target
+# 一直重启，不做启动频率熔断
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/alert-copilot
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+# 单进程即可：处置链是纯本地计算，4C4G 足够；崩了由 systemd 拉起
+ExecStart=/opt/alert-copilot/.venv/bin/python -m uvicorn web.app:app \
+    --host 0.0.0.0 --port 8100 --workers 1 --proxy-headers --timeout-keep-alive 30
+Restart=always
+RestartSec=3
+KillSignal=SIGINT
+TimeoutStopSec=15
+# 只读服务：没有任何写网元、发通告的入口，收紧权限
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/alert-copilot
+
+[Install]
+WantedBy=multi-user.target
