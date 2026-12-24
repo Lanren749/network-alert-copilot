@@ -24,7 +24,8 @@ try:
     from fastapi.testclient import TestClient
 
     from web.app import create_app
-except ImportError:  # pragma: no cover - 未装 Web 依赖时保持旧测试可跑
+except (ImportError, RuntimeError):  # pragma: no cover - 未装 Web/测试依赖时保持旧测试可跑
+    # starlette<1 的 TestClient 依赖 httpx，starlette>=1 改用 httpx2，缺任一都会在此抛错
     TestClient = None
     create_app = None
 
