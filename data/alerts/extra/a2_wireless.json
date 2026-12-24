@@ -1,0 +1,77 @@
+{
+  "batch_id": "batch-a2-extra",
+  "window_start": "2026-12-24T11:00:00+08:00",
+  "window_end": "2026-12-24T11:30:00+08:00",
+  "note": "A2 自造样本：5 条无线告警 + 1 条传输伴生告警（用于 mixed 事件）。含 1 条缺 KPI（A2X-002）、1 条 mixed 组合（A2X-003 + A2X-006）。",
+  "alerts": [
+    {
+      "alert_id": "A2X-001",
+      "ne": "gNB-7710",
+      "domain": "wireless",
+      "alarm_code": "W-RRU-VSWR",
+      "title": "射频单元驻波比越限",
+      "severity": "major",
+      "raised_at": "2026-12-24T11:01:00+08:00",
+      "kpi": { "vswr": 2.9 },
+      "text": "馈线接头渗水导致驻波比升高"
+    },
+    {
+      "alert_id": "A2X-002",
+      "ne": "gNB-7711",
+      "domain": "wireless",
+      "alarm_code": "W-CLOCK-DEGRADE",
+      "title": "时钟源降级",
+      "severity": "minor",
+      "raised_at": "2026-12-24T11:03:00+08:00",
+      "kpi": {},
+      "text": ""
+    },
+    {
+      "alert_id": "A2X-003",
+      "ne": "gNB-7712",
+      "domain": "wireless",
+      "alarm_code": "W-CELL-OOS",
+      "title": "小区退出服务",
+      "severity": "critical",
+      "raised_at": "2026-12-24T11:05:00+08:00",
+      "parent_ne": "OTN-7799",
+      "kpi": { "active_users": 0 },
+      "text": "基站回传中断，疑似受上游影响"
+    },
+    {
+      "alert_id": "A2X-004",
+      "ne": "gNB-7713",
+      "domain": "wireless",
+      "alarm_code": "W-BTS-TEMP-HIGH",
+      "title": "基站温度过高",
+      "severity": "major",
+      "raised_at": "2026-12-24T11:07:00+08:00",
+      "kpi": { "temp_c": 58 },
+      "text": ""
+    },
+    {
+      "alert_id": "A2X-005",
+      "ne": "gNB-7714",
+      "domain": "wireless",
+      "alarm_code": "W-VSWR-MINOR",
+      "title": "驻波比轻微越限",
+      "severity": "warning",
+      "raised_at": "2026-12-24T11:09:00+08:00",
+      "kpi": { "vswr": 1.8 },
+      "text": ""
+    },
+    {
+      "alert_id": "A2X-006",
+      "ne": "OTN-7799",
+      "domain": "transport",
+      "alarm_code": "T-LINK-FLAP",
+      "title": "链路频繁闪断",
+      "severity": "major",
+      "raised_at": "2026-12-24T11:04:50+08:00",
+      "link_id": "LNK-780",
+      "role": "primary",
+      "kpi": { "flap_times": 7 },
+      "text": ""
+    }
+  ]
+}
