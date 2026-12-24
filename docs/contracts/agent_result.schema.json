@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentResult",
+  "description": "每个 agent 必须返回的统一结构，缺字段或越界由编排层判为契约违规。",
+  "type": "object",
+  "required": ["agent", "verdict", "confidence", "evidence", "data"],
+  "properties": {
+    "agent": { "type": "string", "description": "agent id，如 a2_evidence" },
+    "verdict": {
+      "type": "string",
+      "enum": ["ok", "needs_more_info", "duplicate", "escalate", "unknown", "error"]
+    },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "evidence": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "判定依据，必须能被人读懂并复核"
+    },
+    "data": {
+      "type": "object",
+      "description": "结构化结论，字段由各 agent 在 SKILL.md 中声明"
+    },
+    "handoff": {
+      "type": ["string", "null"],
+      "description": "指定下一个 agent；null 表示按路由表继续"
+    },
+    "requires_human": { "type": "boolean" },
+    "error": { "type": ["string", "null"] },
+    "latency_ms": { "type": "integer", "minimum": 0 }
+  }
+}

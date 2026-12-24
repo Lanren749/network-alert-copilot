@@ -1,0 +1,12 @@
+{
+  "description": "模块 → 负责人映射（教学场景示意，正式仓库应改为 CODEOWNERS 文件解析）",
+  "default_owner": "@Lanren749",
+  "modules": {
+    "area/cli": "@liulian1666",
+    "area/api": "@fangdisi070903-boop",
+    "area/core": "@17386007248-lang",
+    "security": "@SCP-10101",
+    "type/docs": "@felix1919810"
+  },
+  "departed": []
+}

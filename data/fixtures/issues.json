@@ -1,0 +1,91 @@
+{
+  "repo": "Lanren749/issue-triage-copilot",
+  "issues": [
+    {
+      "issue_id": "sec-001",
+      "repo": "Lanren749/issue-triage-copilot",
+      "title": "订单详情接口存在越权访问，可读取他人订单",
+      "body": "普通用户把 /api/orders/{id} 里的 id 改掉，就能看到别人的订单。已确认不是缓存问题。附请求脚本。",
+      "author": "reporter-x",
+      "labels": [],
+      "created_at": "2026-12-24T09:10:00+08:00"
+    },
+    {
+      "issue_id": "bug-001",
+      "repo": "Lanren749/issue-triage-copilot",
+      "title": "升级到 0.3 后启动直接崩溃",
+      "body": "按 README 安装，运行 python run.py 直接报错退出。版本 0.3.1，macOS 14。现象就是闪退，没有更多信息。",
+      "author": "contributor-a",
+      "labels": [],
+      "created_at": "2026-12-24T09:20:00+08:00"
+    },
+    {
+      "issue_id": "bug-002",
+      "repo": "Lanren749/issue-triage-copilot",
+      "title": "0.3 版本启动崩溃，无法运行",
+      "body": "升级到 0.3.1 之后，python run.py 直接崩溃，macOS 环境，和上一个 issue 现象一样。",
+      "author": "contributor-b",
+      "labels": [],
+      "created_at": "2026-12-24T09:35:00+08:00"
+    },
+    {
+      "issue_id": "bug-003",
+      "repo": "Lanren749/issue-triage-copilot",
+      "title": "crash when running with empty config",
+      "body": "python3 run.py --config '' 会抛 Traceback，异常信息贴在这里：KeyError: 'repo'。python 3.11.4 / ubuntu 22.04，步骤：1 克隆仓库 2 建空配置 3 运行。",
+      "author": "contributor-c",
+      "labels": [],
+      "created_at": "2026-12-24T09:50:00+08:00"
+    },
+    {
+      "issue_id": "feat-001",
+      "repo": "Lanren749/issue-triage-copilot",
+      "title": "能否增加 --json 输出，方便接入流水线",
+      "body": "希望支持机器可读输出，建议新增 --json 参数。我们会用在 CI 里做自动分诊。",
+      "author": "contributor-d",
+      "labels": [],
+      "created_at": "2026-12-24T10:05:00+08:00"
+    },
+    {
+      "issue_id": "q-001",
+      "repo": "Lanren749/issue-triage-copilot",
+      "title": "如何配置自定义的标签词表？",
+      "body": "请问标签词表放在哪里？我想加几个内部标签，文档里没找到说明。",
+      "author": "contributor-e",
+      "labels": [],
+      "created_at": "2026-12-24T10:20:00+08:00"
+    },
+    {
+      "issue_id": "doc-001",
+      "repo": "Lanren749/issue-triage-copilot",
+      "title": "README 里的安装命令写错了",
+      "body": "文档里写的是 pip install triage，实际包名是 issue-triage，照文档装不上。属于 typo。",
+      "author": "contributor-f",
+      "labels": [],
+      "created_at": "2026-12-24T10:35:00+08:00"
+    },
+    {
+      "issue_id": "unk-001",
+      "repo": "Lanren749/issue-triage-copilot",
+      "title": "这个项目挺有意思的",
+      "body": "路过看看，先 star 一下，后面有空再研究。",
+      "author": "visitor-z",
+      "labels": [],
+      "created_at": "2026-12-24T10:50:00+08:00"
+    }
+  ],
+  "history": [
+    {
+      "issue_id": "hist-001",
+      "title": "0.3 版本启动崩溃：ImportError",
+      "body": "升级到 0.3 后启动崩溃，报 ImportError，macOS 环境。",
+      "state": "closed"
+    },
+    {
+      "issue_id": "hist-002",
+      "title": "订单接口越权访问",
+      "body": "订单详情接口可以通过修改 id 读取他人订单，属于越权。",
+      "state": "closed"
+    }
+  ]
+}
