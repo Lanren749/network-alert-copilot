@@ -65,14 +65,21 @@ network-alert-copilot/
 ├── README.md                      # 本文档：团队信息 + 架构
 ├── run.py                         # 离线演示：跑批次 / 跑评测检查
 ├── data/
-│   ├── alerts/batch-001.json      # 40 条原始告警（3 处真故障 + 噪声）
-│   ├── compression_rules.json     # 6 条主力压缩规则说明
-│   ├── topology.json              # 链路两端与父子网元关系
-│   ├── escalation.json            # P1/P2/P3 等级与升级路径
+│   ├── alerts/
+│   │   ├── batch-001.json         # 40 条原始告警（3 处真故障 + 噪声）
+│   │   └── extra/                 # 各域自造样本（a2_wireless / a3_transport）
+│   ├── compression_rules.json     # 6 条主力压缩规则的阈值与说明（A1 运行时读取）
+│   ├── wireless_thresholds.json   # 无线告警码 → 指标 → 门限（A2）
+│   ├── transport_thresholds.json  # 传输告警码 → 指标 → 门限（A3）
+│   ├── topology.json              # 链路两端与父子网元关系（R3/R4/R6 与 A4 共用）
+│   ├── escalation.json            # P1/P2/P3 等级与升级路径（A5）
 │   └── eval/cases.json            # 评测期望值（9 项检查）
 ├── docs/
 │   ├── contracts/                 # 数据结构契约（JSON Schema）
-│   └── tasks/                     # 六份任务说明，一人一份
+│   ├── tasks/                     # 六份任务说明，一人一份
+│   ├── cases/                     # 各 agent 的误判/误并复盘
+│   ├── 团队分工表.md               # 可直接抄进课程文档的分工表
+│   └── 留痕字段规范.md             # A6 输出的留痕字段口径
 ├── src/
 │   ├── contracts.py               # Alert / AlertBatch / AgentResult
 │   ├── orchestration/
@@ -82,10 +89,15 @@ network-alert-copilot/
 │       ├── a1_compress/           # 宋佳威  task: docs/tasks/00
 │       ├── a2_wireless/           # 刘俊良  task: docs/tasks/01
 │       ├── a3_transport/          # 方帝斯  task: docs/tasks/02
-│       ├── a4_rootcause/          # 韩迪升  task: docs/tasks/03
-│       ├── a5_notice/             # 陈彦喆  task: docs/tasks/04
+│       ├── a4_rootcause/          # 韩迪升  task: docs/tasks/03（骨架待实现）
+│       ├── a5_notice/             # 陈彦喆  task: docs/tasks/04（骨架待实现）
 │       └── a6_review/             # 雷子恒  task: docs/tasks/05
-└── tests/test_flow.py             # 编排与契约单测，任何人改坏会立刻红
+└── tests/
+    ├── test_flow.py               # 编排与契约单测，任何人改坏会立刻红
+    ├── test_a1_compress.py        # A1 六条规则 + 配置化
+    ├── test_a2_wireless.py        # A2 无线域研判
+    ├── test_a3_transport.py       # A3 传输域研判
+    └── test_a6_review.py          # A6 复盘与留痕
 ```
 
 每个 agent 目录三件套：`agent.py`（实现 `run(batch) -> AgentResult`）、`SKILL.md`（skill 名称、描述、输入输出、失败模式）、自己的单测 `tests/test_a<N>_*.py`。
