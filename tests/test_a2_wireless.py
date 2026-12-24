@@ -207,5 +207,15 @@ class TestContract(unittest.TestCase):
             self.assertIn("仅无线侧", res.data["conclusion"], f"{code} 结论缺少作用域标注")
 
 
+class TestRegressionCrossDomainOnlyCode(unittest.TestCase):
+    """回归用例（组长合并后补）：纯跨域告警码没有本域指标时不得抛 KeyError。"""
+
+    def test_battery_low_does_not_crash(self):
+        res = _run([_alert("R-1", "W-BATTERY-LOW", {"soc": 22})])
+        self.assertIsNone(res.error)
+        self.assertIn(res.verdict, ("ok", "degraded", "conflict"))
+        self.assertFalse(any("soc" in item for item in res.data["needs_collect"]))
+
+
 if __name__ == "__main__":
     unittest.main()

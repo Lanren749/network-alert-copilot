@@ -129,6 +129,8 @@ def run(batch: AlertBatch) -> AgentResult:
             continue
         if spec.get("cross_domain"):
             hints.append(f"{code} 属{spec['cross_domain']}域告警，无线侧不研判其成因")
+            if "metric" not in spec:  # 纯跨域告警码（如蓄电池）没有本域指标，直接跳过
+                continue
         m = metrics.get(spec["metric"])
         if m is None:
             unknown_codes.append(code)
