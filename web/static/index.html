@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>网络告警与故障处置 · 控制台</title>
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◈</span>
+    <div>
+      <h1>网络告警与故障处置</h1>
+      <p>六 agent 层级编排 · 只读控制台</p>
+    </div>
+  </div>
+  <div class="gate" title="与命令行一致：系统只给建议">处置动作 / 对外通告 → 人工执行</div>
+</header>
+
+<main>
+  <section class="panel controls">
+    <label class="field">
+      <span>选择批次</span>
+      <select id="batch-select"></select>
+    </label>
+    <label class="file-btn">
+      <span>上传告警 JSON</span>
+      <input type="file" id="file-input" accept=".json,application/json" />
+    </label>
+    <button id="run-btn" type="button">运行处置链</button>
+    <span id="source-hint" class="hint">默认使用仓库内置批次</span>
+  </section>
+
+  <section id="error" class="error" hidden></section>
+
+  <section id="empty" class="empty">
+    选一个批次或上传一批告警，点「运行处置链」。链路：压缩 → 分域研判 → 跨域关联 → 升级通告 → 复盘留痕。
+  </section>
+
+  <div id="report" hidden>
+    <section class="panel meta">
+      <div class="meta-title">
+        <h2 id="report-title">—</h2>
+        <span id="decision-badge" class="badge">—</span>
+      </div>
+      <p id="report-window" class="muted"></p>
+      <div id="stats" class="stat-grid"></div>
+    </section>
+
+    <section class="panel" id="reasons-panel">
+      <h3>待人工处置的原因</h3>
+      <ul id="reasons" class="reason-list"></ul>
+    </section>
+
+    <section class="panel">
+      <h3>事件卡 <span id="event-count" class="muted"></span></h3>
+      <div id="events" class="event-grid"></div>
+    </section>
+
+    <div class="two-col">
+      <section class="panel">
+        <h3>根因分组 <span id="rc-count" class="muted"></span></h3>
+        <div id="rootcauses" class="stack"></div>
+      </section>
+      <section class="panel">
+        <h3>待会诊冲突 <span id="cf-count" class="muted"></span></h3>
+        <div id="conflicts" class="stack"></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h3>升级定级与通告草稿</h3>
+      <div class="escalation-row">
+        <div class="level-box"><span id="level">—</span><small>定级</small></div>
+        <div class="escalation-detail">
+          <div class="kv"><span>升级路径</span><div id="path" class="chips"></div></div>
+          <div class="kv"><span>通知对象</span><div id="notify" class="chips"></div></div>
+        </div>
+      </div>
+      <div class="notice-box">
+        <div class="notice-head">
+          <strong>通告草稿</strong>
+          <span class="badge badge-warn">不会自动发送</span>
+        </div>
+        <pre id="notice"></pre>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>复盘与 SLA</h3>
+      <div id="review-stats" class="stat-grid"></div>
+      <p id="sla-note" class="sla-note"></p>
+      <div class="two-col inner">
+        <div>
+          <h4>时间线</h4>
+          <ol id="timeline" class="timeline"></ol>
+        </div>
+        <div>
+          <h4>留痕缺口</h4>
+          <ul id="gaps" class="gap-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>执行轨迹 <span id="trace-count" class="muted"></span></h3>
+      <div class="table-wrap">
+        <table id="trace">
+          <thead>
+            <tr>
+              <th>#</th><th>层级</th><th>agent</th><th>负责人</th><th>范围</th>
+              <th>判定</th><th>置信度</th><th>耗时</th><th>人工</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <details>
+        <summary>原始报告 JSON（与 <code>python3 run.py --json</code> 同构）</summary>
+        <pre id="raw"></pre>
+      </details>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <span id="footer-meta" class="muted"></span>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
