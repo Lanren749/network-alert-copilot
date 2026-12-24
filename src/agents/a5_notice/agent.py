@@ -182,11 +182,17 @@ def run(batch: AlertBatch) -> AgentResult:
         return AgentResult(agent=AGENT_ID, verdict="error", error=str(exc),
                            data={"pending_confirmation": ["请人工复核定级和通告输入", *pending]})
 
+    # 离线回放没有真实时钟：草稿成型时间取本批覆盖到的最新告警时间（有出处、可复核），
+    # 供 A6 计算「首条告警 → 通告草稿可用」的 SLA 时长；不拿运行耗时冒充。
+    stamps = sorted(a.raised_at for a in batch.alerts if a.raised_at)
+    draft_generated_at = stamps[-1] if stamps else None
+
     return AgentResult(
         agent=AGENT_ID,
         verdict="ok",
         confidence=1.0,
         evidence=[f"最高严重度：{highest}；中断类告警：{focus.symptom if outages else '未检出'}",
-                  f"{level} 草稿 SLA：{policy['sla_minutes']} 分钟；合规自检通过"],
-        data={**policy, "draft": draft, "pending_confirmation": pending},
+                  f"{level} 草稿 SLA：{policy['sla_minutes']} 分钟；合规自检通过",
+                  f"草稿成型时间（本批最新告警）：{draft_generated_at or '数据不全'}"],
+        data={**policy, "draft": draft, "draft_generated_at": draft_generated_at, "pending_confirmation": pending},
     )

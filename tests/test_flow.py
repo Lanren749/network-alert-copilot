@@ -102,6 +102,20 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(report["decision"], "human")
         self.assertTrue(any("契约违规" in (row["error"] or "") for row in report["trace"]))
 
+    def test_sla_is_computable_after_a5(self):
+        """A5 接入后 A6 必须能算出 SLA，不能停在「无法判定」。"""
+
+        note = (self.report["review"] or {}).get("verdict_note") or ""
+        self.assertNotIn("无法判定", note)
+        self.assertIn("SLA", note)
+
+    def test_root_causes_and_notice_filled_after_a4_a5(self):
+        """A4/A5 接入后的契约回归：根因组、定级、草稿都不再为空。"""
+
+        self.assertTrue(self.report["root_causes"], "A4 应产出根因分组")
+        self.assertIn(self.report["escalation"]["level"], ("P1", "P2", "P3"))
+        self.assertTrue(self.report["notice_draft"])
+
 
 class TestContract(unittest.TestCase):
     def test_valid_result_has_no_problem(self):

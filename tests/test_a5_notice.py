@@ -35,7 +35,8 @@ class TestNotice(unittest.TestCase):
         self.assertEqual(result.verdict, "ok", result.error)
         self.assertFalse(result.requires_human)
         data = result.data
-        self.assertEqual(set(data), {"level", "sla_minutes", "path", "notify", "draft", "pending_confirmation"})
+        self.assertEqual(set(data), {"level", "sla_minutes", "path", "notify", "draft",
+                                     "draft_generated_at", "pending_confirmation"})
         self.assertEqual((data["level"], data["sla_minutes"]), (level, minutes))
         config = json.loads((DATA / "escalation.json").read_text(encoding="utf-8"))
         policy = next(row for row in config["levels"] if row["level"] == level)

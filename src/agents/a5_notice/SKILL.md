@@ -32,7 +32,7 @@ description: 对压缩后的网络告警批次定 P1/P2/P3，给出 SLA、升级
 3. A4 的 `conflicts` 非空或上游判定为 `conflict` 时，草稿首字起必须为“初步判断，待会诊确认”，并在 `pending_confirmation` 登记会诊。缺失冲突记录或域研判信息不全也需人工核实。不复制任何域结论、根因组结论、备注或原始告警正文。
 4. 套模板后检查全文：120～200 字、三行、无感叹号。拦截“预计、保证、一定、尽快恢复、xx 分钟内恢复”等承诺及“已定位、推测、疑似、可能”等措辞。命中后丢弃整篇，按保守模板重写并复检；复检失败不交付草稿。
 
-成功时 `verdict="ok"`，`data` 固定为 `level`、`sla_minutes`、`path`、`notify`、`draft`、`pending_confirmation`。A6 通过上游快照读取 SLA；不虚构生成时间或声称已达标。
+成功时 `verdict="ok"`，`data` 固定为 `level`、`sla_minutes`、`path`、`notify`、`draft`、`draft_generated_at`、`pending_confirmation`。`draft_generated_at` 取本批覆盖到的最新告警时间（离线回放没有真实时钟，这个值有出处、可复核），供 A6 计算「首条告警 → 草稿可用」的 SLA 时长；不拿运行耗时冒充。不虚构生成时间或声称已达标。
 不设置 `requires_human`；发布门槛由报告的 `action_gate="human"` 统一表达。
 **只给建议和草稿，不发消息、不打电话、不修改工单或网元状态。**
 
