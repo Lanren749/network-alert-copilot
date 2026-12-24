@@ -60,12 +60,16 @@
 
 规则层守边界：任何 agent 都不能对网元做写操作（确认告警、重启、断网、割接），只能产出结构化建议；通告与所有处置动作必须人点头。
 
+对外形态只有一个入口：`python3 run.py`（命令行）与 Web 控制台（`web/app.py` → `web/service.py`）调用的都是同一个
+`run_batch`，Web 层只做入参校验与渲染，没有第二套判定逻辑，也没有处置/发送接口。
+
 ## 四、目录结构
 
 ```
 network-alert-copilot/
 ├── README.md                      # 本文档：团队信息 + 架构
 ├── run.py                         # 离线演示：跑批次 / 跑评测检查
+├── requirements.txt               # Web 层依赖（命令行与单测只用标准库）
 ├── data/
 │   ├── alerts/
 │   │   ├── batch-001.json         # 40 条原始告警（3 处真故障 + 噪声）
@@ -80,6 +84,7 @@ network-alert-copilot/
 │   ├── contracts/                 # 数据结构契约（JSON Schema）
 │   ├── tasks/                     # 六份任务说明，一人一份
 │   ├── cases/                     # 各 agent 的误判/误并复盘
+│   ├── 部署运维说明.md             # 单机部署、systemd、公网放行、排查
 │   ├── 团队分工表.md               # 可直接抄进课程文档的分工表
 │   └── 留痕字段规范.md             # A6 输出的留痕字段口径
 ├── src/
@@ -94,12 +99,24 @@ network-alert-copilot/
 │       ├── a4_rootcause/          # 韩迪升  task: docs/tasks/03
 │       ├── a5_notice/             # 陈彦喆  task: docs/tasks/04
 │       └── a6_review/             # 雷子恒  task: docs/tasks/05
+├── web/                           # 只读 Web 控制台（FastAPI + 原生前端）
+│   ├── app.py                     # 路由：/ · /healthz · /api/batches · /api/analyze
+│   ├── service.py                 # 入参校验 + 调用 run_batch（不复制判定逻辑）
+│   └── static/                    # index.html / app.js / style.css
+├── deploy/                        # 部署产物
+│   ├── alert-copilot.service      # systemd 单元（8100，Restart=always）
+│   ├── install.sh                 # 服务器端：venv + 依赖 + systemd
+│   ├── deploy.sh                  # 本地：rsync + 远端安装 + 健康检查
+│   └── start.sh                   # 前台启动（本地演示用）
 └── tests/
     ├── test_flow.py               # 编排与契约单测，任何人改坏会立刻红
     ├── test_a1_compress.py        # A1 六条规则 + 配置化
     ├── test_a2_wireless.py        # A2 无线域研判
     ├── test_a3_transport.py       # A3 传输域研判
-    └── test_a6_review.py          # A6 复盘与留痕
+    ├── test_a4_rootcause.py       # A4 跨域根因关联
+    ├── test_a5_notice.py          # A5 定级与通告合规
+    ├── test_a6_review.py          # A6 复盘与留痕
+    └── test_web.py                # Web 层：接口可用 + 界面绕不开治理规则
 ```
 
 每个 agent 目录三件套：`agent.py`（实现 `run(batch) -> AgentResult`）、`SKILL.md`（skill 名称、描述、输入输出、失败模式）、自己的单测 `tests/test_a<N>_*.py`。
@@ -153,12 +170,16 @@ network-alert-copilot/
 
 六个 agent 已全部接入并通过审查合并，下列是**设计选择或素材限制**，不是实现缺陷：
 
-1. **通告永不自动发送**：`action_gate` 恒为 `human`，`notice_draft` 只是草稿，系统不提供发送入口。这是既定治理规则，不是功能缺失。
+1. **通告永不自动发送**：`action_gate` 恒为 `human`，`notice_draft` 只是草稿，系统不提供发送入口（命令行与 Web 都没有）。
 2. **SLA 在当前素材上必然判「未达标」**：A6 实测 P1 用时 4428 秒（首条告警 09:00:12 → 草稿可用 10:14:00，即演示批次跨度），超过 5 分钟门限，`sla_breaches` 如实记录一条。原因是 40 条素材被刻意铺在 75 分钟里以覆盖多类场景，**不是算法算错**；换一个 5 分钟内收敛的批次即判定达标。
 3. **跨域演示只有一处**：`EVT-03`（OTN-3401 链路闪断 + 下挂 gNB-0402 退服）是素材里唯一的跨域故障，因此 `root_causes` 只有 `RC-01` 一条带跨域标签。
 4. **核心网域不覆盖**：`domain=core` 的告警（如 `EVT-14`）一律走兜底转人工，本项目只做无线、传输两个专业域。
 5. **数据为自造脱敏素材**：40 条告警、3 处真故障均为构造数据，未对接真实网管，也不含真实网元名与工单号。
 6. **`decision=human` 是常态**：本批转人工由真实原因触发——`CF-01` 域间冲突未裁定、`EVT-07`/`EVT-09` 无线指标缺失降级、`EVT-14` 核心域兜底，不存在硬编码结果。
+7. **Web 层没有登录鉴权**：定位是课程演示与内部只读看板，公网放行请按来源 IP 收敛，或由负责人在 1Panel 侧加一层认证（本项目不改 1Panel 配置）。
+8. **Web 层不落库、不留历史**：每次请求现跑现渲染，不写盘、不归档上传内容；如需历史回放，用 `python3 run.py --json` 自行留存或接入既有日志系统。
+9. **Web 与命令行同一入口**：`web/service.py` 只做入参校验后调用 `run_batch`，没有第二套判定逻辑；`tests/test_web.py` 会逐字段比对 Web 报告与 `run_batch` 结果，界面绕不开降级、冲突转人工、永不自动发送等规则。
+10. **超时保险在 Web 线程内降级**：信号计时只能用于主线程，Web 在 worker 线程执行链路时自动跳过「超预算」这一道保险（异常兜底、契约校验、留痕照旧），因此 Web 端的超时保护依赖 uvicorn 侧配置而非信号。
 
 ## 八、协作规范
 
@@ -182,11 +203,59 @@ network-alert-copilot/
 
 ## 十、本地运行
 
+### 10.1 命令行（零依赖，只用标准库）
+
 ```bash
 python3 run.py                       # 跑 40 条告警，打印事件卡、分域结论与轨迹
 python3 run.py --json                # 输出机器可读结果
 python3 run.py --eval                # 跑 9 项评测检查
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v   # 159 条单测（138 旧 + 21 Web）
 ```
 
-只用 Python 3.10+ 标准库，不装依赖、不联网、不调用真实大模型。
+### 10.2 Web 控制台（对外访问形态）
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # 仅首次
+./deploy/start.sh                     # 前台启动，默认 127.0.0.1:8100
+# 或：HOST=0.0.0.0 PORT=8100 ./deploy/start.sh
+```
+
+打开 `http://127.0.0.1:8100/`：选择仓库内置批次或上传一批告警 JSON → 点「运行处置链」→ 页面展示
+事件卡、根因分组与冲突、升级定级与通告草稿、复盘时间线与压缩率/SLA、以及每个 agent 的执行轨迹。
+
+接口（供脚本调用，与页面同一入口）：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/healthz` | 健康检查，返回 agent 数与 `action_gate` |
+| GET | `/api/batches` | 仓库内置批次列表（`data/alerts` 下） |
+| GET | `/api/policy` | 治理规则与 agent 归属 |
+| POST | `/api/analyze` | `{"batch": "batch-001.json"}` 或 `{"document": {...}}`，返回报告 + 运行元信息 |
+
+```bash
+curl -sS -X POST http://127.0.0.1:8100/api/analyze \
+  -H 'Content-Type: application/json' -d '{"batch":"batch-001.json"}' | head -c 400
+```
+
+Web 层护栏：入参不合格（缺 `batch_id`、缺必填字段、时间非 ISO 8601、路径越界、超过 2000 条）直接 400
+拒绝，不进链路；除 `/api/analyze` 外没有任何写接口，没有发送通告、确认告警、处置动作的入口。
+
+## 十一、部署与运维（腾讯云单机）
+
+演示环境：`root@124.220.162.201`，项目目录 `/opt/alert-copilot`，systemd 服务 `alert-copilot`，
+监听 `0.0.0.0:8100`，独立 venv，开机自启 + `Restart=always`。
+
+```bash
+# 发布（本地执行，代码经 rsync 推到服务器并重启服务）
+HOST=root@124.220.162.201 KEY=/Users/a77/Downloads/songjiawei.pem ./deploy/deploy.sh
+
+# 服务器上巡检
+systemctl status alert-copilot
+curl -sS http://127.0.0.1:8100/healthz
+journalctl -u alert-copilot -n 100 -f
+```
+
+- **不碰**既有项目 `wms-mvp`（8000）与 1Panel（80/443/8090）：不改站点、不改反代、不动证书。
+- 公网访问取决于云安全组与服务器防火墙是否放行 TCP 8100（由负责人手工放行）；Web 层无鉴权，
+  建议只对演示网络 IP 开放。
+- 详细步骤、回滚、故障排查见 [docs/部署运维说明.md](docs/部署运维说明.md)。
