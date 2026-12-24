@@ -6,6 +6,8 @@ runs/
 .pytest_cache/
 .DS_Store
 *.log
+.idea/
+.vscode/
 
 # 本地覆盖的部署参数（KEY/HOST 等一律走环境变量，不落盘）
 .env

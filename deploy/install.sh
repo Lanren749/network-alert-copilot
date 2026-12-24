@@ -5,6 +5,7 @@ set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/alert-copilot}"
 SERVICE="${SERVICE:-alert-copilot}"
+PORT="${PORT:-8100}"
 VENV="$APP_DIR/.venv"
 
 cd "$APP_DIR"
@@ -26,7 +27,7 @@ systemctl restart "$SERVICE"
 
 echo "==> 等待服务就绪"
 for _ in $(seq 1 20); do
-  if curl -fsS --max-time 2 http://127.0.0.1:8100/healthz >/dev/null 2>&1; then
+  if curl -fsS --max-time 2 "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1; then
     break
   fi
   sleep 1
@@ -34,6 +35,6 @@ done
 
 systemctl --no-pager --full status "$SERVICE" | head -n 12 || true
 echo "==> 健康检查"
-curl -fsS http://127.0.0.1:8100/healthz
+curl -fsS "http://127.0.0.1:$PORT/healthz"
 echo
-echo "完成：http://127.0.0.1:8100/ （监听 0.0.0.0:8100）"
+echo "完成：http://127.0.0.1:$PORT/ （端口以 systemd 单元里的 --port 为准，默认 8100）"

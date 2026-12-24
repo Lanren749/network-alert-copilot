@@ -8,6 +8,7 @@ set -euo pipefail
 HOST="${HOST:-root@124.220.162.201}"
 KEY="${KEY:-$HOME/Downloads/songjiawei.pem}"
 APP_DIR="${APP_DIR:-/opt/alert-copilot}"
+PORT="${PORT:-8100}"
 
 cd "$(dirname "$0")/.."
 
@@ -22,4 +23,4 @@ echo "==> 远端安装并重启服务"
 ssh -i "$KEY" "$HOST" "bash '$APP_DIR/deploy/install.sh'"
 
 echo "==> 本机可访问性（服务器侧）"
-ssh -i "$KEY" "$HOST" "curl -sS -o /dev/null -w 'GET / → %{http_code}\n' http://127.0.0.1:8100/"
+ssh -i "$KEY" "$HOST" "curl -sS -o /dev/null -w 'GET / → %{http_code}\n' http://127.0.0.1:$PORT/"
