@@ -19,6 +19,23 @@
 | R5 | 风暴抑制 | 同一事件卡 ≥5 条且时间跨度 ≤60s，标 `storm=true` | 60s |
 | R6 | 拓扑同根因合并 | 父子网元（`parent_ne`）且时间接近，可能跨域 | 600s |
 
+## 配置化（v1）
+
+阈值全部来自 `data/compression_rules.json` 的 `params` 段，代码里不再硬编码；文件缺失或字段不全自动退回内置默认值。
+
+```json
+{
+  "R1": { "window_s": 600 },
+  "R2": { "window_s": 300 },
+  "R3": { "match": "link_id" },
+  "R4": { "match": "role_primary_vs_backup" },
+  "R5": { "window_s": 60, "min_alerts": 5 },
+  "R6": { "window_s": 600, "kpi_tolerance_ratio": 3.0, "require_kpi": false }
+}
+```
+
+**KPI 参与 R6**：父子网元 + 时间窗是合并的必要条件，KPI 用来判相关性强弱——两侧有同名数值型 KPI 且量级比 ≤ `kpi_tolerance_ratio` 记 `strong`，否则记 `weak`；没有 R6 的事件为 `null`。调阈值即可改变压缩行为，单测里有配置覆盖用例。
+
 ## 输出
 
 `data` 固定为：
