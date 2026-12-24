@@ -6,7 +6,7 @@
 set -euo pipefail
 
 HOST="${HOST:-root@124.220.162.201}"
-KEY="${KEY:-/Users/a77/Downloads/songjiawei.pem}"
+KEY="${KEY:-$HOME/Downloads/songjiawei.pem}"
 APP_DIR="${APP_DIR:-/opt/alert-copilot}"
 
 cd "$(dirname "$0")/.."

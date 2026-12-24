@@ -70,6 +70,7 @@ network-alert-copilot/
 ├── README.md                      # 本文档：团队信息 + 架构
 ├── run.py                         # 离线演示：跑批次 / 跑评测检查
 ├── requirements.txt               # Web 层依赖（命令行与单测只用标准库）
+├── requirements-dev.txt           # 仅测试用（TestClient 的 HTTP 客户端）
 ├── data/
 │   ├── alerts/
 │   │   ├── batch-001.json         # 40 条原始告警（3 处真故障 + 噪声）
@@ -247,7 +248,7 @@ Web 层护栏：入参不合格（缺 `batch_id`、缺必填字段、时间非 I
 
 ```bash
 # 发布（本地执行，代码经 rsync 推到服务器并重启服务）
-HOST=root@124.220.162.201 KEY=/Users/a77/Downloads/songjiawei.pem ./deploy/deploy.sh
+HOST=root@124.220.162.201 KEY=$HOME/Downloads/songjiawei.pem ./deploy/deploy.sh
 
 # 服务器上巡检
 systemctl status alert-copilot
