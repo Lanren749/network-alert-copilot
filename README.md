@@ -215,7 +215,7 @@ python3 -m unittest discover -s tests -v   # 159 条单测（138 旧 + 21 Web）
 ### 10.2 Web 控制台（对外访问形态）
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # 仅首次
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt   # 仅首次；dev 里只有测试用的 httpx
 ./deploy/start.sh                     # 前台启动，默认 127.0.0.1:8100
 # 或：HOST=0.0.0.0 PORT=8100 ./deploy/start.sh
 ```
